@@ -1,6 +1,9 @@
 """
 main.py - Pico 2 W (MicroPython) + Waveshare 7.5" e-paper.
 
+Settings (Wi-Fi credentials, IMAGE_URL) are read from a .env file on the
+Pico's filesystem; see .env.example.
+
 Every REFRESH_SECONDS: connect to Wi-Fi, GET the PNG at IMAGE_URL, decode it
 (1-bit threshold) straight into the e-paper frame buffer, refresh the panel
 only if the image changed, then put the panel to sleep.
@@ -18,12 +21,32 @@ from machine import Pin
 from epd7in5 import EPD_7in5
 
 # ---------------------------------------------------------------- config
-WIFI_SSID = ""
-WIFI_PASSWORD = ""
+def load_env(path=".env"):
+    """Parse KEY=VALUE lines from a .env file (MicroPython has no os.environ)."""
+    env = {}
+    try:
+        with open(path) as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                value = value.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                    value = value[1:-1]
+                env[key.strip()] = value
+    except OSError:
+        raise OSError("Missing %s - copy .env.example to .env and upload it" % path)
+    return env
+
+
+_env = load_env()
+WIFI_SSID = _env.get("WIFI_SSID", "")
+WIFI_PASSWORD = _env.get("WIFI_PASSWORD", "")
 
 # The Pico can't resolve Tailscale (*.ts.net) names - it isn't on your tailnet.
 # Use the Mac mini's LAN IP (or a Tailscale subnet router / reachable hostname).
-IMAGE_URL = "http://192.168.1.160:8000/door-list/test.png"
+IMAGE_URL = _env["IMAGE_URL"]
 
 REFRESH_SECONDS = 60
 THRESHOLD = 128          # gray level (0-255) at/above which a pixel is white
