@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#ffffff"/>
+  <text x="40" y="48" font-size="28" font-weight="bold" fill="#111">E-ink door display: battery + TPL5110 timer wiring</text>
+  <text x="40" y="78" font-size="16" fill="#555">Red = battery +, Black = ground, Orange = switched power, Blue = signal. The e-paper wiring you already have stays as it is.</text>
+
+  <!-- Battery packs -->
+  <rect x="40" y="140" width="220" height="90" rx="8" fill="#f3f3f3" stroke="#333" stroke-width="2"/>
+  <text x="150" y="175" font-size="18" text-anchor="middle" font-weight="bold">3×AA holder #1</text>
+  <text x="150" y="200" font-size="14" text-anchor="middle" fill="#555">~4.5 V (series)</text>
+  <rect x="40" y="290" width="220" height="90" rx="8" fill="#f3f3f3" stroke="#333" stroke-width="2"/>
+  <text x="150" y="325" font-size="18" text-anchor="middle" font-weight="bold">3×AA holder #2</text>
+  <text x="150" y="350" font-size="14" text-anchor="middle" fill="#555">optional, for 2× runtime</text>
+  <text x="150" y="410" font-size="13" text-anchor="middle" fill="#555">Holders wired in PARALLEL:</text>
+  <text x="150" y="428" font-size="13" text-anchor="middle" fill="#555">red to red, black to black.</text>
+  <text x="150" y="446" font-size="13" text-anchor="middle" fill="#555">Always swap all 6 cells together.</text>
+
+  <!-- TPL5110 -->
+  <rect x="420" y="130" width="260" height="300" rx="8" fill="#eaf2ff" stroke="#1f4e9a" stroke-width="2"/>
+  <text x="550" y="165" font-size="20" text-anchor="middle" font-weight="bold">Adafruit TPL5110</text>
+  <text x="550" y="187" font-size="14" text-anchor="middle" fill="#555">power timer breakout</text>
+  <g font-size="16" font-weight="bold">
+    <text x="432" y="225">VDD</text>
+    <text x="432" y="345">GND</text>
+    <text x="668" y="225" text-anchor="end">DRV</text>
+    <text x="668" y="285" text-anchor="end">DONE</text>
+    <text x="668" y="405" text-anchor="end">DELAY</text>
+  </g>
+  <circle cx="420" cy="220" r="6" fill="#1f4e9a"/>
+  <circle cx="420" cy="340" r="6" fill="#1f4e9a"/>
+  <circle cx="680" cy="220" r="6" fill="#1f4e9a"/>
+  <circle cx="680" cy="280" r="6" fill="#1f4e9a"/>
+  <circle cx="680" cy="400" r="6" fill="#1f4e9a"/>
+
+  <!-- Pico -->
+  <rect x="900" y="130" width="260" height="320" rx="8" fill="#eafbea" stroke="#1d7a2e" stroke-width="2"/>
+  <text x="1030" y="165" font-size="20" text-anchor="middle" font-weight="bold">Pico 2 W</text>
+  <g font-size="15" font-weight="bold">
+    <text x="912" y="225">VSYS (pin 39)</text>
+    <text x="912" y="285">GP22 (pin 29)</text>
+    <text x="912" y="345">GND (pin 38)</text>
+    <text x="912" y="405">3V3, GPIOs</text>
+  </g>
+  <text x="912" y="425" font-size="13" fill="#555">to e-paper HAT (unchanged)</text>
+  <circle cx="900" cy="220" r="6" fill="#1d7a2e"/>
+  <circle cx="900" cy="280" r="6" fill="#1d7a2e"/>
+  <circle cx="900" cy="340" r="6" fill="#1d7a2e"/>
+
+  <!-- Battery + wires (red) -->
+  <polyline points="260,165 330,165 330,220 420,220" fill="none" stroke="#d11" stroke-width="4"/>
+  <polyline points="260,315 330,315 330,220" fill="none" stroke="#d11" stroke-width="4"/>
+  <circle cx="330" cy="220" r="6" fill="#d11"/>
+  <!-- Battery - wires (black) -->
+  <polyline points="260,205 300,205 300,340 420,340" fill="none" stroke="#111" stroke-width="4"/>
+  <polyline points="260,355 300,355 300,340" fill="none" stroke="#111" stroke-width="4"/>
+  <circle cx="300" cy="340" r="6" fill="#111"/>
+  <!-- common ground to Pico -->
+  <polyline points="300,355 300,500 860,500 860,340 900,340" fill="none" stroke="#111" stroke-width="4"/>
+  <text x="580" y="490" font-size="14" text-anchor="middle" fill="#111">common ground: battery −, TPL GND, Pico GND</text>
+
+  <!-- DRV -> diode -> VSYS (orange) -->
+  <line x1="680" y1="220" x2="760" y2="220" stroke="#e07b00" stroke-width="4"/>
+  <polygon points="760,204 760,236 790,220" fill="#e07b00"/>
+  <line x1="790" y1="204" x2="790" y2="236" stroke="#e07b00" stroke-width="4"/>
+  <line x1="790" y1="220" x2="900" y2="220" stroke="#e07b00" stroke-width="4"/>
+  <text x="775" y="180" font-size="14" text-anchor="middle" font-weight="bold">1N5817 diode</text>
+  <text x="775" y="197" font-size="12" text-anchor="middle" fill="#555">stripe toward Pico</text>
+
+  <!-- DONE (blue) -->
+  <line x1="680" y1="280" x2="900" y2="280" stroke="#1565c0" stroke-width="4"/>
+  <text x="790" y="302" font-size="13" text-anchor="middle" fill="#1565c0">"I'm done" signal</text>
+
+  <!-- DELAY resistor -->
+  <line x1="680" y1="400" x2="720" y2="400" stroke="#333" stroke-width="3"/>
+  <polyline points="720,400 728,388 744,412 760,388 776,412 792,388 800,400" fill="none" stroke="#333" stroke-width="3"/>
+  <line x1="800" y1="400" x2="830" y2="400" stroke="#333" stroke-width="3"/>
+  <line x1="830" y1="400" x2="830" y2="500" stroke="#111" stroke-width="3"/>
+  <circle cx="830" cy="500" r="5" fill="#111"/>
+  <text x="760" y="378" font-size="14" text-anchor="middle" font-weight="bold">43 kΩ 1% → 5 min</text>
+  <text x="760" y="436" font-size="12" text-anchor="middle" fill="#555">or use the onboard</text>
+  <text x="760" y="451" font-size="12" text-anchor="middle" fill="#555">trim pot instead</text>
+
+  <!-- Notes -->
+  <g font-size="15" fill="#222">
+    <text x="40" y="565" font-weight="bold">Notes</text>
+    <text x="40" y="592">1. The diode stops USB power from back-feeding into the AA cells while you're plugged in for coding. Keep it in.</text>
+    <text x="40" y="617">2. Using the trim pot instead of the 43 kΩ resistor: it's not linear, so set it, time a few cycles, and adjust. Adafruit has you cut a trace to use your own resistor.</text>
+    <text x="40" y="642">3. The timer reads its setting only at power-up. Pull a battery after any change.</text>
+    <text x="40" y="667">4. Optional: cut the onboard LED trace on the TPL5110 back for a little more battery life.</text>
+    <text x="40" y="692">5. GP22 is just a suggestion. Any free GPIO works; update the pin number in code to match.</text>
+  </g>
+</svg>

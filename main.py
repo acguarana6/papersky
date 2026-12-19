@@ -7,6 +7,12 @@ Pico's filesystem; see .env.example.
 Every REFRESH_SECONDS: connect to Wi-Fi, GET the PNG at IMAGE_URL, decode it
 (1-bit threshold) straight into the e-paper frame buffer, refresh the panel
 only if the image changed, then put the panel to sleep.
+
+Battery mode: an Adafruit TPL5110 timer powers the Pico every 5 minutes (see
+hardware/power-wiring.md). After one update the Pico raises DONE_PIN and the
+timer cuts power. RAM is lost between wakes, so the last image hash is kept in
+flash (LAST_HASH_FILE). On USB, raising DONE does nothing, so the code falls
+back to looping every REFRESH_SECONDS.
 """
 import gc
 import io
@@ -48,9 +54,11 @@ WIFI_PASSWORD = _env.get("WIFI_PASSWORD", "")
 # Use the Mac mini's LAN IP (or a Tailscale subnet router / reachable hostname).
 IMAGE_URL = _env["IMAGE_URL"]
 
-REFRESH_SECONDS = 60
+REFRESH_SECONDS = 300     # USB fallback loop; on battery the TPL5110 sets the interval
 THRESHOLD = 128          # gray level (0-255) at/above which a pixel is white
 PWR_PIN = 14             # driver-board panel power pin (same as hello.py)
+DONE_PIN = 22            # to TPL5110 DONE: high = "finished, cut my power"
+LAST_HASH_FILE = "last_hash.bin"
 
 try:
     import deflate
@@ -210,23 +218,46 @@ def fetch():
         r.close()
 
 
+def read_last_hash():
+    try:
+        with open(LAST_HASH_FILE, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def write_last_hash(digest):
+    # Only written when the image changes, so flash wear stays low.
+    with open(LAST_HASH_FILE, "wb") as f:
+        f.write(digest)
+
+
+def update_once():
+    connect_wifi()
+    data = fetch()
+    digest = hashlib.sha256(data).digest()
+    if digest != read_last_hash():
+        print("New image (%d bytes), updating screen" % len(data))
+        show(data)
+        write_last_hash(digest)
+    else:
+        print("Image unchanged, skipping refresh")
+    del data
+
+
 def main():
-    last_hash = None
+    done = Pin(DONE_PIN, Pin.OUT, value=0)
     while True:
         try:
-            connect_wifi()
-            data = fetch()
-            digest = hashlib.sha256(data).digest()
-            if digest != last_hash:
-                print("New image (%d bytes), updating screen" % len(data))
-                show(data)
-                last_hash = digest
-            else:
-                print("Image unchanged, skipping refresh")
-            del data
+            update_once()
         except Exception as e:
             print("Update failed:", repr(e))
         gc.collect()
+        # On battery the TPL5110 cuts power here and nothing below runs.
+        done.value(1)
+        time.sleep_ms(100)
+        done.value(0)
+        # Still alive -> powered over USB; keep looping.
         time.sleep(REFRESH_SECONDS)
 
 
