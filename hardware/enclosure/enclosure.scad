@@ -1,4 +1,4 @@
-// papersky e-ink door display enclosure (v0.1, ASSUMED dimensions)
+// papersky e-ink door display enclosure (v0.2; main design is the 3D Builds model)
 // Landscape Waveshare 7.5" panel + Pico 2 W + e-Paper driver HAT +
 // TPL5110 + 2x 3xAA holders. Held on a steel door by 8 disc magnets.
 //
@@ -44,7 +44,13 @@ screw_head  = 6.2;              // M3 flat (countersunk) head
 boss_d = 7.5;
 
 // ---------------- parts (ASSUMED footprints)            MEASURE all
-batt_l = 58; batt_w = 47.5; batt_h = 16;   // 3xAA side-by-side holder
+// 3xAA side-by-side holder, measured by AJ: 58 x 48.3 x 16 mm, wires out an end
+holder_l = 58; holder_w = 48.3; batt_h = 16;
+holder_fit = 1;                            // gap per side in the cradle
+pocket_l = holder_l + 2*holder_fit;        // 60
+pocket_w = holder_w + 2*holder_fit;        // 50.3
+cradle_t = 1.5; cradle_h = 6;              // cradle wall thickness / height
+cradle_arm = 8;                            // each corner bracket arm, from its corner
 pico_l = 51; pico_w = 21;                  // Pico 2 W
 pico_hole_dx = 11.4; pico_hole_dy = 47.0;
 pico_t = 1.0;                              // Pico PCB thickness
@@ -60,7 +66,11 @@ pico_stack = pico_standoff + pico_t + hdr_spacer +
 // free space behind the panel: the taller of the Pico stack and the 20 mm
 // needed by the AA holders and HAT                  MEASURE (tallest part)
 depth = max(20, ceil(pico_stack + 1));
-hat_l = 65; hat_w = 30.2;                  // e-Paper driver HAT
+hat_l = 65; hat_w = 30.2;                  // e-Paper driver HAT (Pi Zero size)
+hat_hole_x = 58; hat_hole_y = 23;          // mounting-hole pattern (AJ: 60.5 x 25.85 over the holes)
+hat_standoff = 10;                         // clears the 40-pin socket underneath
+hat_standoff_d = 5;
+hat_peg_h = 2.5; hat_peg_d = 2.3;          // locating pins into the 2.75 mm holes
 tpl_l = 21; tpl_w = 18;                    // TPL5110 breakout
 
 // ---------------- derived
@@ -75,9 +85,11 @@ py0 = m + clr + fpc_gap;
 boss_pos = [[m-3.5, m-3.5], [W-m+3.5, m-3.5], [m-3.5, H-m+3.5], [W-m+3.5, H-m+3.5]];
 
 // component layout, in front-view XY
-batt_y = 46;
-batt1 = [m + 2,            batt_y];
-batt2 = [m + 6 + batt_l,   batt_y];
+// battery pockets (bottom-left inner corner of each pocket)
+cradle_x0 = W/2 - 89.6 + 1.5;
+cradle_cy = 71.25;
+batt1 = [cradle_x0,                cradle_cy - pocket_w/2];
+batt2 = [cradle_x0 + pocket_l + 6, cradle_cy - pocket_w/2];
 pico_c = [W - m - 34, H - wall - 1 - pico_l/2];   // USB end at the top wall
 hat_c  = [W/2 - 8, m + 4 + hat_w/2];
 tpl_c  = [W - m - 12, m + 34];
@@ -137,12 +149,19 @@ module back() {
                 }
             // magnet bosses
             for (p = mag_pos) translate([p[0], p[1], D-(mag_t+0.6-bp)]) cylinder(d=mag_boss_d, h=mag_t+0.6-bp+0.01);
-            // battery cradles
-            for (b = [batt1, batt2]) translate([b[0], b[1], D-6])
-                difference() {
-                    cube([batt_l+3, batt_w+3, 6]);
-                    translate([1.5, 1.5, -1]) cube([batt_l, batt_w, 8]);
-                    translate([batt_l/2-5, -1, -1]) cube([13, batt_w+5, 8]);   // finger/wire gaps
+            // battery cradles: four open L-shaped corner brackets per pocket,
+            // so wires can leave from any edge
+            for (b = [batt1, batt2], cx = [0, 1], cy = [0, 1])
+                translate([b[0] + cx*pocket_l, b[1] + cy*pocket_w, D-cradle_h])
+                    mirror([cx, 0, 0]) mirror([0, cy, 0]) {
+                        translate([-cradle_t, -cradle_t, 0]) cube([cradle_arm+cradle_t, cradle_t, cradle_h]);
+                        translate([-cradle_t, -cradle_t, 0]) cube([cradle_t, cradle_arm+cradle_t, cradle_h]);
+                    }
+            // driver HAT standoffs with locating pins (socket side down)
+            for (dx = [-hat_hole_x/2, hat_hole_x/2], dy = [-hat_hole_y/2, hat_hole_y/2])
+                translate([hat_c[0]+dx, hat_c[1]+dy, D-hat_standoff]) {
+                    cylinder(d=hat_standoff_d, h=hat_standoff+0.01);
+                    translate([0,0,-hat_peg_h]) cylinder(d=hat_peg_d, h=hat_peg_h+0.01);
                 }
             // Pico standoffs with locating pegs (long side vertical, USB up)
             for (dx = [-pico_hole_dx/2, pico_hole_dx/2], dy = [-pico_hole_dy/2, pico_hole_dy/2])
@@ -150,8 +169,8 @@ module back() {
                     cylinder(d=4.5, h=pico_standoff+0.01);
                     translate([0,0,-pico_t-1]) cylinder(d=1.8, h=pico_t+1.01);
                 }
-            // corner guides for HAT and TPL5110 (stick down with foam tape)
-            for (c = [[hat_c, hat_l, hat_w], [tpl_c, tpl_l, tpl_w]])
+            // corner guides for the TPL5110 (stick down with foam tape)
+            for (c = [[tpl_c, tpl_l, tpl_w]])
                 translate([c[0][0]-c[1]/2-1.2, c[0][1]-c[2]/2-1.2, D-2])
                     difference() {
                         cube([c[1]+2.4, c[2]+2.4, 2]);
@@ -173,14 +192,15 @@ module back() {
 module ghosts() {
     color("white", 0.9) translate([px0, py0, face]) cube([pw, ph, pt]);
     color("black") translate([px0+aa_x, py0+aa_y, face-0.05]) cube([aa_w, aa_h, 0.1]);
-    for (b = [batt1, batt2]) color("orange", 0.8) translate([b[0]+1.5, b[1]+1.5, D-batt_h]) cube([batt_l, batt_w, batt_h]);
+    for (b = [batt1, batt2]) color("orange", 0.8) translate([b[0]+holder_fit, b[1]+holder_fit, D-batt_h]) cube([holder_l, holder_w, batt_h]);
     pz = D - pico_standoff - pico_t;     // Pico PCB, front face
     color("green", 0.8) translate([pico_c[0]-pico_w/2, pico_c[1]-pico_l/2, pz]) cube([pico_w, pico_l, pico_t]);
     // header strips and (when wiring == "jumpers") Dupont housings, toward the panel
     hdr_h = hdr_spacer + (wiring == "jumpers" ? dupont_l : 0);
     for (sx = [-1, 1]) color("black", 0.8)
         translate([pico_c[0]+sx*(pico_w/2-1.3)-1.3, pico_c[1]-pico_l/2+0.5, pz-hdr_h]) cube([2.6, pico_l-1, hdr_h]);
-    color("purple", 0.8) translate([hat_c[0]-hat_l/2, hat_c[1]-hat_w/2, D-1.6-4]) cube([hat_l, hat_w, 5.6]);
+    color("purple", 0.8) translate([hat_c[0]-hat_l/2, hat_c[1]-hat_w/2, D-hat_standoff-1.6]) cube([hat_l, hat_w, 1.6]);
+    color("black", 0.8) translate([hat_c[0]-25.5, hat_c[1]+hat_w/2-6, D-hat_standoff]) cube([51, 5, hat_standoff-0.5]);   // 40-pin socket
     color("blue", 0.8) translate([tpl_c[0]-tpl_l/2, tpl_c[1]-tpl_w/2, D-4]) cube([tpl_l, tpl_w, 4]);
     for (p = mag_pos) color("silver") translate([p[0], p[1], D+bp-mag_t]) cylinder(d=mag_d, h=mag_t);
 }

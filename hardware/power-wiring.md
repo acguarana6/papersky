@@ -25,7 +25,7 @@ it changed, then raises `DONE` (GP22) so the timer cuts power again.
 | TPL5110 DONE | Pico GP22 (pin 29) |
 | TPL5110 DELAY | 43 kΩ to GND (or onboard pot) |
 
-The e-paper wiring (GP8–14, 3V3, GND) is unchanged.
+The e-paper HAT signals (GP8–14) are unchanged. Its VCC goes to VSYS (after the diode), so the timer also cuts power to the screen between refreshes.
 
 ## Notes
 

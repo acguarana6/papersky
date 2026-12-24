@@ -38,9 +38,9 @@
     <text x="912" y="225">VSYS (pin 39)</text>
     <text x="912" y="285">GP22 (pin 29)</text>
     <text x="912" y="345">GND (pin 38)</text>
-    <text x="912" y="405">3V3, GPIOs</text>
+    <text x="912" y="405">VSYS, GND, GP8-14</text>
   </g>
-  <text x="912" y="425" font-size="13" fill="#555">to e-paper HAT (unchanged)</text>
+  <text x="912" y="425" font-size="13" fill="#555">to e-paper HAT (VCC on VSYS)</text>
   <circle cx="900" cy="220" r="6" fill="#1d7a2e"/>
   <circle cx="900" cy="280" r="6" fill="#1d7a2e"/>
   <circle cx="900" cy="340" r="6" fill="#1d7a2e"/>
